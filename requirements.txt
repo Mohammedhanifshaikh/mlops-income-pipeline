@@ -1,0 +1,10 @@
+pandas
+scikit-learn
+mlflow
+dvc
+pyyaml
+joblib
+pytest
+fastapi
+uvicorn
+httpx

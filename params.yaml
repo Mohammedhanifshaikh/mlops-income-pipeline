@@ -1,0 +1,10 @@
+prepare:
+  test_size: 0.2
+  random_state: 42
+
+train:
+  model_type: random_forest   # or: logistic_regression
+  n_estimators: 400
+  max_depth: 12
+  C: 1.0
+  random_state: 42

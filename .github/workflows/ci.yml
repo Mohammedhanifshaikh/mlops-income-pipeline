@@ -28,15 +28,10 @@ jobs:
       - name: Reproduce the ML pipeline
         run: dvc repro
 
-      - name: Quality gate
+      - name: Quality gate (candidate must not be worse than the champion)
         run: |
-          python - <<'EOF'
-          import json, sys
-          m = json.load(open("metrics.json"))
-          print("metrics:", m)
-          if m["roc_auc"] < 0.85:
-              sys.exit(f"roc_auc {m['roc_auc']} is below the 0.85 threshold")
-          EOF
+          cat metrics.json
+          python src/promote.py --check
 
       - name: Run tests
         run: python -m pytest -v
@@ -110,3 +105,32 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
+
+  deploy:
+    needs: build-and-push
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Trigger Render deploy
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "RENDER_DEPLOY_HOOK secret not set, skipping deploy"
+            exit 0
+          fi
+          curl -fsS -X POST "$HOOK"
+          echo "Deploy triggered"
+
+      - name: Check the service is healthy
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 30 https://income-api-7h5r.onrender.com/health | grep -q '"model_loaded":true'; then
+              echo "Service healthy"
+              exit 0
+            fi
+            echo "Waiting... ($i)"
+            sleep 10
+          done
+          echo "Health check failed"
+          exit 1

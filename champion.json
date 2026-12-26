@@ -1,0 +1,18 @@
+{
+  "promoted_at": "2026-12-26T14:54:59+00:00",
+  "metrics": {
+    "accuracy": 0.8624,
+    "f1": 0.6637,
+    "roc_auc": 0.9142
+  },
+  "params": {
+    "model_type": "random_forest",
+    "n_estimators": 200,
+    "max_depth": 12,
+    "gb_n_estimators": 200,
+    "gb_learning_rate": 0.1,
+    "gb_max_depth": 3,
+    "C": 1.0,
+    "random_state": 42
+  }
+}

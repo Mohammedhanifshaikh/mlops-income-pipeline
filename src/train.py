@@ -7,7 +7,7 @@ import mlflow.sklearn
 import pandas as pd
 import yaml
 from sklearn.compose import ColumnTransformer
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
@@ -36,8 +36,17 @@ def build_pipeline(p, num_cols, cat_cols):
             random_state=p["random_state"],
             n_jobs=-1,
         )
-    else:
+    elif p["model_type"] == "gradient_boosting":
+        model = GradientBoostingClassifier(
+            n_estimators=p["gb_n_estimators"],
+            learning_rate=p["gb_learning_rate"],
+            max_depth=p["gb_max_depth"],
+            random_state=p["random_state"],
+        )
+    elif p["model_type"] == "logistic_regression":
         model = LogisticRegression(C=p["C"], max_iter=1000)
+    else:
+        raise ValueError(f"Unknown model_type: {p['model_type']}")
 
     return Pipeline([("preprocess", preprocess), ("model", model)])
 
@@ -65,10 +74,10 @@ def main():
         proba = pipe.predict_proba(X_test)[:, 1]
         preds = pipe.predict(X_test)
         metrics = {
-        "accuracy": round(float(accuracy_score(y_test, preds)), 4),
-        "f1": round(float(f1_score(y_test, preds)), 4),
-       "roc_auc": round(float(roc_auc_score(y_test, proba)), 4),
-       }
+            "accuracy": round(float(accuracy_score(y_test, preds)), 4),
+            "f1": round(float(f1_score(y_test, preds)), 4),
+            "roc_auc": round(float(roc_auc_score(y_test, proba)), 4),
+        }
         mlflow.log_metrics(metrics)
         mlflow.sklearn.log_model(pipe, name="model", input_example=X_train.head(5))
         print(metrics)

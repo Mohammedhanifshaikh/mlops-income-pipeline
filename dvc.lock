@@ -33,22 +33,25 @@ stages:
       nfiles: 2
     - path: src/train.py
       hash: md5
-      md5: db39058c92c7bd3a3113b38b6b7013eb
-      size: 2623
+      md5: 031ca7d5902bbdb046569463fbd0f8e6
+      size: 3068
     params:
       params.yaml:
         train:
           model_type: random_forest
-          n_estimators: 400
+          n_estimators: 200
           max_depth: 12
+          gb_n_estimators: 200
+          gb_learning_rate: 0.1
+          gb_max_depth: 3
           C: 1.0
           random_state: 42
     outs:
     - path: metrics.json
       hash: md5
-      md5: 36a9063c70f71e486c6439c22678b222
-      size: 60
+      md5: b877cdf469340d7b3090726099a03cd3
+      size: 61
     - path: models/model.joblib
       hash: md5
-      md5: 44e7f3b461ae27af26b873e1755013f5
-      size: 35325515
+      md5: 38b017be22bae3d16b163a895d76e8ed
+      size: 17651595

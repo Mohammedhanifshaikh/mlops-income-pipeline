@@ -38,7 +38,7 @@ stages:
     params:
       params.yaml:
         train:
-          model_type: random_forest
+          model_type: gradient_boosting
           n_estimators: 200
           max_depth: 12
           gb_n_estimators: 200
@@ -49,9 +49,9 @@ stages:
     outs:
     - path: metrics.json
       hash: md5
-      md5: b877cdf469340d7b3090726099a03cd3
-      size: 61
+      md5: 5314799e5e50407f93686f0354d0ebb0
+      size: 58
     - path: models/model.joblib
       hash: md5
-      md5: 38b017be22bae3d16b163a895d76e8ed
-      size: 17651595
+      md5: e841ecd9e2e25bc80d72d3c652f0a005
+      size: 278125

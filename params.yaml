@@ -3,7 +3,7 @@ prepare:
   random_state: 42
 
 train:
-  model_type: random_forest   # random_forest | gradient_boosting | logistic_regression
+  model_type: gradient_boosting   # random_forest | gradient_boosting | logistic_regression
   n_estimators: 200
   max_depth: 12
   gb_n_estimators: 200

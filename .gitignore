@@ -5,3 +5,6 @@ mlruns/
 mlflow.db
 .pytest_cache/
 .DS_Store
+logs/
+reports/
+.venv-monitor/

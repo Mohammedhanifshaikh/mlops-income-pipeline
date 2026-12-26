@@ -1,5 +1,8 @@
+import json
 import os
+import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Optional
 
 import joblib
@@ -9,6 +12,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 MODEL_PATH = os.getenv("MODEL_PATH", "models/model.joblib")
+LOG_PATH = Path(os.getenv("PREDICTION_LOG", "logs/predictions.jsonl"))
 state = {}
 
 
@@ -20,7 +24,7 @@ async def lifespan(app: FastAPI):
     state.clear()
 
 
-app = FastAPI(title="Income Classifier API", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="Income Classifier API", version="1.0.1", lifespan=lifespan)
 
 
 class Person(BaseModel):
@@ -45,6 +49,22 @@ class Prediction(BaseModel):
     probability_over_50k: float
 
 
+def log_prediction(features: dict, result: Prediction) -> None:
+    # Never let logging break a prediction
+    try:
+        LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+        record = {
+            "ts": time.time(),
+            **features,
+            "prediction": result.prediction,
+            "probability": result.probability_over_50k,
+        }
+        with open(LOG_PATH, "a") as f:
+            f.write(json.dumps(record) + "\n")
+    except OSError:
+        pass
+
+
 @app.get("/health")
 def health():
     return {"status": "ok", "model_loaded": "model" in state}
@@ -57,13 +77,16 @@ def predict(person: Person):
         raise HTTPException(status_code=503, detail="Model not loaded")
 
     # The pipeline expects NaN (not None) for missing values
-    row = {k: (np.nan if v is None else v) for k, v in person.model_dump().items()}
+    features = person.model_dump()
+    row = {k: (np.nan if v is None else v) for k, v in features.items()}
     df = pd.DataFrame([row])
 
     proba = float(model.predict_proba(df)[0, 1])
     pred = int(proba >= 0.5)
-    return Prediction(
+    result = Prediction(
         prediction=pred,
         label=">50K" if pred else "<=50K",
         probability_over_50k=round(proba, 4),
     )
+    log_prediction(features, result)
+    return result

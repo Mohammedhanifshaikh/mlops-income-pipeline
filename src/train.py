@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 
 import joblib
@@ -62,7 +63,7 @@ def main():
     num_cols = X_train.select_dtypes(include="number").columns.tolist()
     cat_cols = X_train.select_dtypes(exclude="number").columns.tolist()
 
-    mlflow.set_tracking_uri("sqlite:///mlflow.db")
+    mlflow.set_tracking_uri(os.getenv("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db"))
     mlflow.set_experiment("income-classifier")
 
     with mlflow.start_run():

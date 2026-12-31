@@ -36,6 +36,9 @@ jobs:
       - name: Run tests
         run: python -m pytest -v
 
+      - name: LLM evaluation gate (mock backend)
+        run: LLM_BACKEND=mock python -m src.eval_llm
+
       - name: Save model for the build job
         uses: actions/upload-artifact@v4
         with:

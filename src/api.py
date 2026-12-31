@@ -11,6 +11,9 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
+from src.explain import build_facts, build_prompt
+from src.llm import generate
+
 MODEL_PATH = os.getenv("MODEL_PATH", "models/model.joblib")
 LOG_PATH = Path(os.getenv("PREDICTION_LOG", "logs/predictions.jsonl"))
 state = {}
@@ -24,7 +27,7 @@ async def lifespan(app: FastAPI):
     state.clear()
 
 
-app = FastAPI(title="Income Classifier API", version="1.0.1", lifespan=lifespan)
+app = FastAPI(title="Income Classifier API", version="1.1.0", lifespan=lifespan)
 
 
 class Person(BaseModel):
@@ -47,6 +50,14 @@ class Prediction(BaseModel):
     prediction: int
     label: str
     probability_over_50k: float
+
+
+class Explanation(Prediction):
+    explanation: str
+    backend: str
+    latency_s: float
+    prompt_tokens: int
+    completion_tokens: int
 
 
 def log_prediction(features: dict, result: Prediction) -> None:
@@ -90,3 +101,22 @@ def predict(person: Person):
     )
     log_prediction(features, result)
     return result
+
+
+@app.post("/explain", response_model=Explanation)
+def explain(person: Person):
+    pred = predict(person)
+    facts = build_facts(person.model_dump(), pred.prediction, pred.probability_over_50k)
+    try:
+        out = generate(build_prompt(facts), facts)
+    except Exception:
+        # Degrade gracefully: the LLM being down must not look like a model failure
+        raise HTTPException(status_code=503, detail="LLM backend unavailable")
+    return Explanation(
+        **pred.model_dump(),
+        explanation=out["text"],
+        backend=out["backend"],
+        latency_s=out["latency_s"],
+        prompt_tokens=out["prompt_tokens"],
+        completion_tokens=out["completion_tokens"],
+    )

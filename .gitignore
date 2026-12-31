@@ -8,3 +8,4 @@ mlflow.db
 logs/
 reports/
 .venv-monitor/
+mlflow-compose.db

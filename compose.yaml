@@ -1,0 +1,43 @@
+x-tools: &tools
+  build:
+    context: .
+    dockerfile: Dockerfile.tools
+  image: income-tools:local
+  working_dir: /app
+  volumes:
+    - ./:/app
+
+services:
+  api:
+    build: .
+    image: income-api:local
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./logs:/app/logs          # prediction log survives restarts
+      - ./models:/app/models:ro   # use the newest local model on restart
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  mlflow:
+    <<: *tools
+    command: mlflow ui --backend-store-uri sqlite:////app/mlflow-compose.db --host 0.0.0.0 --port 5000
+    ports:
+      - "5001:5000"
+    restart: unless-stopped
+
+  train:
+    <<: *tools
+    profiles: ["train"]
+    environment:
+      MLFLOW_TRACKING_URI: sqlite:////app/mlflow-compose.db
+    command: python src/train.py
+
+  monitor:
+    <<: *tools
+    profiles: ["monitor"]
+    command: python src/drift_check.py
